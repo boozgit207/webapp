@@ -1,0 +1,33 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Clone') {
+            steps {
+                git branch: 'dev', url: 'https://github.com/<ton-username>/webapp.git'
+            }
+        }
+        stage('Build') {
+            steps {
+                sh 'docker build -t webapp:latest .'
+            }
+        }
+        stage('Deploy') {
+            steps {
+                sh 'docker run -d -p 8080:80 webapp:latest'
+            }
+        }
+    }
+
+    post {
+        always {
+            slackSend(channel: '#jenkins', message: "Pipeline finished for ${env.BRANCH_NAME}", color: '#00FF00')
+        }
+        success {
+            slackSend(channel: '#jenkins', message: "✅ Pipeline succeeded for ${env.BRANCH_NAME}", color: 'good')
+        }
+        failure {
+            slackSend(channel: '#jenkins', message: "❌ Pipeline failed for ${env.BRANCH_NAME}", color: 'danger')
+        }
+    }
+}
